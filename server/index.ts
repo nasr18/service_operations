@@ -1,8 +1,11 @@
 import express from 'express';
+import { existsSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { aggregate, createAlerts, filterRecords, loadDataset, validateFilters, type Filters } from './data.js';
 
 const app = express();
 const port = Number(process.env.PORT ?? 3001);
+const webRoot = resolve(process.cwd(), 'dist');
 app.use(express.json());
 
 let dataset;
@@ -39,10 +42,17 @@ app.get('/api/services', (req, res) => {
   const records = filterRecords(dataset.records, filters);
   res.json({ services: aggregate(records).services, warnings: dataset.warnings });
 });
+app.use('/api', (_req, res) => res.status(404).json({ error: 'Not found' }));
+if (existsSync(webRoot)) {
+  app.use(express.static(webRoot));
+  app.get('*', (_req, res, next) => {
+    res.sendFile(resolve(webRoot, 'index.html'), (error) => { if (error) next(error); });
+  });
+}
 app.use((_req, res) => res.status(404).json({ error: 'Not found' }));
 app.use((error: unknown, _req: express.Request, res: express.Response, _next: express.NextFunction) => {
   console.error(error);
   res.status(500).json({ error: 'Internal server error' });
 });
 
-app.listen(port, '127.0.0.1', () => console.log(`Service operations API listening on http://localhost:${port}`));
+app.listen(port, '0.0.0.0', () => console.log(`Service operations app listening on http://0.0.0.0:${port}`));

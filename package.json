@@ -8,9 +8,9 @@
     "dev": "concurrently -k \"pnpm:dev:api\" \"pnpm:dev:web\"",
     "dev:api": "tsx watch server/index.ts",
     "dev:web": "vite",
-    "build": "tsc -b && vite build",
+    "build": "tsc -b && tsc -p tsconfig.server-build.json && vite build",
     "test": "vitest run",
-    "start": "tsx server/index.ts"
+    "start": "node dist-server/index.js"
   },
   "dependencies": {
     "@vitejs/plugin-react": "^4.3.4",

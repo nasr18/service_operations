@@ -12,6 +12,20 @@ pnpm install && pnpm dev
 
 Open the Vite URL printed in the terminal (normally `http://localhost:5173`). The API runs on port 3001 and Vite proxies `/api` requests to it. To build the frontend, run `pnpm build`; to run tests, run `pnpm test`.
 
+## Deploy to Render
+
+The app is configured as **one Render web service**. Express serves the Vite production build and the API from the same origin, so the browser can keep using relative `/api/...` URLs and does not need CORS. The `render.yaml` Blueprint sets up a Free Node web service, builds both frontend and backend, starts the compiled Express server, and checks `/api/health`.
+
+1. Push this project to a Git repository supported by Render.
+2. In the Render dashboard, choose **New → Blueprint**, select the repository, and apply the `render.yaml` configuration.
+3. Wait for the initial build and open the generated `onrender.com` URL.
+
+Render runs `corepack enable && pnpm install --frozen-lockfile && pnpm build` for the build and `pnpm start` to serve the app. The build outputs the frontend to `dist/` and the compiled API server to `dist-server/`. Express serves static assets, returns JSON 404s for unknown `/api` routes, and falls back to the React entry point for other paths.
+
+The server honors Render's `PORT` environment variable and binds to `0.0.0.0`. The API and UI use one public origin, so no API URL or CORS configuration is needed. The dataset is bundled from the repository and loaded at startup; no persistent disk or database is needed.
+
+**Free-tier note:** Render Free web services spin down after 15 minutes without inbound traffic and can take about a minute to wake on the next request. The free filesystem is ephemeral, so this app treats the checked-in JSON file as read-only source data and does not write runtime state. See Render's [free web service limitations](https://render.com/docs/free#free-web-services).
+
 ## Architecture
 
 - `server/data.ts` owns the Zod record schema, file loading, normalization, filtering, quality warnings, aggregation, and alert rules. Counts must be nonnegative integers and errors cannot exceed requests. A missing or null latency is preserved as unavailable without dropping the rest of the record.
@@ -32,4 +46,4 @@ Open the Vite URL printed in the terminal (normally `http://localhost:5173`). Th
 
 ## Limitations
 
-The dataset is loaded from the local JSON file when the API starts; changes require an API restart. The date range defaults to the dates in the supplied dataset. Alert thresholds are simple demonstration defaults, not configurable SLOs. The API binds to localhost and is intended for local use. There is no authentication, persistence, or live telemetry connection. `pnpm start` starts only the API; use `pnpm dev` to run the complete dashboard.
+The dataset is loaded from the local JSON file when the API starts; changes require an API restart. The date range defaults to the dates in the supplied dataset. Alert thresholds are simple demonstration defaults, not configurable SLOs. The API has no authentication, persistence, or live telemetry connection and is intended for this assignment/demo. `pnpm start` starts the production server after a build; use `pnpm dev` for the local Vite development experience.
